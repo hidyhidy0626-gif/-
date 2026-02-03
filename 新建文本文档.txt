@@ -1,0 +1,307 @@
+
+import React, { useState, useEffect, useMemo } from 'react';
+import ReactDOM from 'react-dom/client';
+import { 
+  Menu, X, GraduationCap, Calendar, FileEdit, Search, Map as MapIcon, 
+  BarChart3, Mail, Phone, MapPin, Globe, ArrowRight, Megaphone, 
+  UserPlus, Info, Clock, Share2, CalendarPlus, ChevronRight, 
+  AlertCircle, CheckCircle2, User, FileText, Upload, Send, ArrowLeft,
+  Layers, Navigation, TrendingUp, BookOpen
+} from 'lucide-react';
+import { 
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, 
+  ResponsiveContainer, BarChart, Bar 
+} from 'recharts';
+
+// --- Types ---
+interface Announcement {
+  id: number;
+  title: string;
+  date: string;
+  isUrgent: boolean;
+}
+
+interface AdmissionEvent {
+  id: number;
+  type: 'OPEN_DAY' | 'EXAM_DAY';
+  title: string;
+  date: string;
+  time: string;
+  location: string;
+  process: string[];
+  notes: string;
+  needsReservation?: boolean;
+  deadline?: string;
+  isImportant?: boolean;
+}
+
+interface ScoreData {
+  year: number;
+  major: string;
+  minScore: number;
+  maxScore: number;
+  avgScore: number;
+  remark?: string;
+}
+
+// --- Constants ---
+const ANNOUNCEMENTS: Announcement[] = [
+  { id: 1, title: '苏州北美国际高级中学2026年春季招生报名正式开启', date: '2025-12-01', isUrgent: true },
+  { id: 2, title: '关于2月7日校园开放日流程及预约说明', date: '2026-01-10', isUrgent: false },
+  { id: 3, title: '学校通过Cognia认证，学术水平获得国际认可', date: '2025-11-20', isUrgent: false },
+];
+
+const EVENTS: AdmissionEvent[] = [
+  {
+    id: 1,
+    type: 'OPEN_DAY',
+    title: '春季校园开放日',
+    date: '2026-02-07',
+    time: '09:00 - 16:00',
+    location: '学校剧院 (宣讲地点)',
+    process: ['剧院宣讲会', '校园深度参观', '外教体验课', '升学规划面对面'],
+    notes: '请通过本门户或官方微信小程序提前3天预约',
+    needsReservation: true,
+    isImportant: true
+  },
+  {
+    id: 2,
+    type: 'EXAM_DAY',
+    title: '入学综合素养评估',
+    date: '2026-02-07',
+    time: '08:30 - 12:00',
+    location: 'B1A2 考场',
+    process: ['英语语言能力测试', '数学逻辑评估', '中外籍专家面试'],
+    notes: '请携带身份证及考试确认单，提前45分钟到校',
+    deadline: '2026-02-03',
+    isImportant: true
+  }
+];
+
+const HISTORICAL_SCORES: ScoreData[] = [
+  { year: 2023, major: '北美直升班', minScore: 620, maxScore: 690, avgScore: 655 },
+  { year: 2024, major: '北美直升班', minScore: 625, maxScore: 700, avgScore: 660 },
+  { year: 2025, major: '北美直升班', minScore: 638, maxScore: 715, avgScore: 672, remark: '2025年扩招，录取人数增加20%' },
+  { year: 2023, major: '国际艺术班', minScore: 580, maxScore: 650, avgScore: 610 },
+  { year: 2024, major: '国际艺术班', minScore: 590, maxScore: 665, avgScore: 625 },
+  { year: 2025, major: '国际艺术班', minScore: 605, maxScore: 680, avgScore: 640 },
+];
+
+// --- Components ---
+
+const Navbar = ({ onNavigate, currentPage }: { onNavigate: (page: string) => void, currentPage: string }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const navItems = [
+    { id: 'home', label: '首页', icon: <GraduationCap size={18} /> },
+    { id: 'events', label: '开放日&考试日', icon: <Calendar size={18} /> },
+    { id: 'register', label: '考试报名', icon: <FileEdit size={18} /> },
+    { id: 'inquiry', label: '录取查询', icon: <Search size={18} /> },
+    { id: 'map', label: '学校地图', icon: <MapIcon size={18} /> },
+    { id: 'data', label: '历年数据', icon: <BarChart3 size={18} /> },
+  ];
+
+  return (
+    <nav className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex justify-between h-16">
+          <div className="flex items-center">
+            <div onClick={() => onNavigate('home')} className="flex-shrink-0 flex items-center cursor-pointer group">
+              <div className="bg-blue-800 p-2 rounded-lg group-hover:bg-blue-900 transition-colors">
+                <GraduationCap className="text-white" size={24} />
+              </div>
+              <span className="ml-3 text-xl font-bold text-gray-900 hidden sm:block">苏州北美招生门户</span>
+            </div>
+          </div>
+          <div className="hidden md:flex items-center space-x-4">
+            {navItems.map((item) => (
+              <button key={item.id} onClick={() => onNavigate(item.id)} className={`flex items-center px-3 py-2 rounded-md text-sm font-medium transition-all ${currentPage === item.id ? 'bg-blue-50 text-blue-800' : 'text-gray-600 hover:bg-gray-50 hover:text-blue-800'}`}>
+                <span className="mr-1.5">{item.icon}</span>{item.label}
+              </button>
+            ))}
+          </div>
+          <div className="md:hidden flex items-center">
+            <button onClick={() => setIsOpen(!isOpen)} className="p-2 rounded-md text-gray-400 hover:text-gray-500 hover:bg-gray-100"><Menu size={24} /></button>
+          </div>
+        </div>
+      </div>
+      {isOpen && (
+        <div className="md:hidden bg-white border-b border-gray-200 px-2 pt-2 pb-3 space-y-1">
+          {navItems.map((item) => (
+            <button key={item.id} onClick={() => { onNavigate(item.id); setIsOpen(false); }} className={`flex items-center w-full px-3 py-3 rounded-md text-base font-medium ${currentPage === item.id ? 'bg-blue-50 text-blue-800' : 'text-gray-600 hover:bg-gray-50 hover:text-blue-800'}`}>
+              <span className="mr-3">{item.icon}</span>{item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </nav>
+  );
+};
+
+const Footer = () => (
+  <footer className="bg-blue-950 text-white mt-auto py-12">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div className="col-span-1 md:col-span-2">
+        <h3 className="text-xl font-bold mb-4">苏州北美国际高级中学</h3>
+        <p className="text-gray-300 mb-6">Suzhou North America International High School (SNA). 培养具有全球视野的领袖人才。</p>
+        <div className="flex space-x-4"><Globe size={18} /><Mail size={18} /></div>
+      </div>
+      <div>
+        <h4 className="text-lg font-semibold mb-4 text-blue-400">联系我们</h4>
+        <ul className="space-y-3 text-sm">
+          <li className="flex items-start"><Phone size={16} className="mr-2 mt-1" /><span>0512-6603-0808</span></li>
+          <li className="flex items-start"><MapPin size={16} className="mr-2 mt-1" /><span>苏州市太湖新城天鹅荡路268号</span></li>
+        </ul>
+      </div>
+      <div>
+        <h4 className="text-lg font-semibold mb-4 text-blue-400">名校录取</h4>
+        <ul className="space-y-2 text-sm text-gray-300">
+          <li>常春藤盟校</li><li>北美顶尖名校</li><li>国际艺术殿堂</li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+);
+
+// --- Pages ---
+
+const Home = ({ onNavigate }: { onNavigate: (p: string) => void }) => {
+  const [slide, setSlide] = useState(0);
+  const slides = [
+    { url: 'https://images.unsplash.com/photo-1541339907198-e08756ebafe3?q=80&w=1600&auto=format&fit=crop', title: '美美与共，卓越惟斯', subtitle: 'Viewing the World as One' },
+    { url: 'https://images.unsplash.com/photo-1523050853064-db75778cc9d2?q=80&w=1600&auto=format&fit=crop', title: '2月7日 校园开放日', subtitle: '遇见最好的自己' }
+  ];
+
+  useEffect(() => {
+    const t = setInterval(() => setSlide(s => (s + 1) % slides.length), 5000);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    <div className="space-y-8 pb-12">
+      <div className="relative h-[400px] md:h-[550px] overflow-hidden rounded-b-3xl shadow-2xl">
+        {slides.map((s, i) => (
+          <div key={i} className={`absolute inset-0 transition-opacity duration-1000 ${i === slide ? 'opacity-100' : 'opacity-0'}`}>
+            <div className="absolute inset-0 bg-black/30 z-10" />
+            <img src={s.url} className="w-full h-full object-cover" />
+            <div className="absolute inset-0 z-20 flex flex-col justify-center items-center text-white text-center">
+              <h1 className="text-4xl md:text-6xl font-black mb-4">{s.title}</h1>
+              <p className="text-xl md:text-2xl mb-8 opacity-90">{s.subtitle}</p>
+              <button onClick={() => onNavigate('register')} className="bg-blue-600 hover:bg-blue-700 px-8 py-3 rounded-full font-bold transition-transform hover:scale-105">立即预约</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="max-w-7xl mx-auto px-4">
+        <div className="bg-white border border-blue-100 p-4 rounded-2xl shadow-sm flex items-center overflow-hidden">
+          <Megaphone className="text-blue-800 mr-4" />
+          <div className="flex-1 overflow-hidden relative h-6">
+            <div className="flex animate-marquee whitespace-nowrap space-x-12 absolute inset-0 items-center">
+              {ANNOUNCEMENTS.map(a => <span key={a.id} className="font-semibold text-gray-700">{a.isUrgent && '🔥'}{a.title} ({a.date})</span>)}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-white p-6 rounded-3xl border shadow-sm">
+          <Calendar className="text-orange-500 mb-4" />
+          <h3 className="text-xl font-bold mb-2">校园开放日</h3>
+          <p className="text-gray-500 text-sm mb-4">地点：学校剧院。体验国际化课堂氛围。</p>
+          <button onClick={() => onNavigate('events')} className="text-orange-500 font-bold">了解详情 →</button>
+        </div>
+        <div className="bg-white p-6 rounded-3xl border shadow-sm">
+          <Search className="text-indigo-500 mb-4" />
+          <h3 className="text-xl font-bold mb-2">入学评估</h3>
+          <p className="text-gray-500 text-sm mb-4">地点：B1A2 考场。全面考察综合素养。</p>
+          <button onClick={() => onNavigate('events')} className="text-indigo-500 font-bold">查看日程 →</button>
+        </div>
+        <div className="bg-blue-900 p-6 rounded-3xl text-white shadow-lg">
+          <UserPlus className="mb-4 text-blue-200" />
+          <h3 className="text-xl font-bold mb-2">在线报名</h3>
+          <p className="text-blue-100 text-sm mb-4">开启全球名校升学之路。</p>
+          <button onClick={() => onNavigate('register')} className="bg-white text-blue-900 px-6 py-2 rounded-xl font-bold w-full">点击报名</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const EventsPage = () => (
+  <div className="max-w-7xl mx-auto px-4 py-12">
+    <h2 className="text-3xl font-bold text-center mb-10">2月7日 活动日程</h2>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      {EVENTS.map(e => (
+        <div key={e.id} className="bg-white p-8 rounded-3xl border-2 border-blue-50 shadow-sm hover:shadow-xl transition-shadow">
+          <div className="flex items-center justify-between mb-6">
+             <div className={`p-3 rounded-2xl ${e.type === 'OPEN_DAY' ? 'bg-orange-50 text-orange-600' : 'bg-blue-50 text-blue-600'}`}><Calendar size={32} /></div>
+             <div className="text-right text-sm text-gray-400 font-bold">{e.date}</div>
+          </div>
+          <h3 className="text-2xl font-bold mb-4">{e.title}</h3>
+          <div className="space-y-4 mb-8">
+            <div className="flex items-center text-gray-600"><Clock size={18} className="mr-3" /><span>{e.time}</span></div>
+            <div className="flex items-center text-gray-600"><MapPin size={18} className="mr-3" /><span>{e.location}</span></div>
+          </div>
+          <div className="bg-gray-50 p-4 rounded-2xl">
+            <h4 className="font-bold text-sm mb-3 text-gray-400">主要流程</h4>
+            <ul className="space-y-2">{e.process.map((p, i) => <li key={i} className="flex items-center text-sm"><ChevronRight size={14} className="text-blue-500 mr-2" />{p}</li>)}</ul>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+const StatisticsPage = () => {
+  const [major, setMajor] = useState('北美直升班');
+  const chartData = useMemo(() => HISTORICAL_SCORES.filter(s => s.major === major), [major]);
+  
+  return (
+    <div className="max-w-7xl mx-auto px-4 py-12">
+      <div className="flex justify-between items-center mb-10">
+        <h2 className="text-3xl font-bold">历年录取大数据</h2>
+        <select onChange={e => setMajor(e.target.value)} className="bg-white border rounded-xl px-4 py-2 font-bold outline-none">
+          <option>北美直升班</option><option>国际艺术班</option>
+        </select>
+      </div>
+      <div className="bg-white p-8 rounded-3xl border shadow-sm mb-8">
+        <div className="h-[400px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="year" />
+              <YAxis domain={['dataMin - 20', 'dataMax + 20']} />
+              <RechartsTooltip />
+              <Line type="monotone" dataKey="avgScore" stroke="#1e40af" strokeWidth={4} name="录取平均分" />
+              <Line type="monotone" dataKey="minScore" stroke="#f97316" strokeWidth={3} name="录取最低分" />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// --- App Root ---
+
+const App = () => {
+  const [page, setPage] = useState('home');
+
+  const renderContent = () => {
+    switch (page) {
+      case 'home': return <Home onNavigate={setPage} />;
+      case 'events': return <EventsPage />;
+      case 'data': return <StatisticsPage />;
+      default: return <div className="py-20 text-center text-gray-400 font-bold">功能开发中...</div>;
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-gray-50">
+      <Navbar onNavigate={setPage} currentPage={page} />
+      <main className="flex-grow animate-in fade-in duration-700">{renderContent()}</main>
+      <Footer />
+    </div>
+  );
+};
+
+const root = ReactDOM.createRoot(document.getElementById('root')!);
+root.render(<React.StrictMode><App /></React.StrictMode>);
